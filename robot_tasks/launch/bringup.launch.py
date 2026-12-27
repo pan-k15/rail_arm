@@ -1,0 +1,67 @@
+"""Everything with one command, homing included.
+
+ros2 launch robot_tasks bringup.launch.py tool:=vacuum hardware:=sim|mock|real rviz:=true tasks:=true api:=false actor:=false
+"""
+from pathlib import Path
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+
+def include(package, name, **args):
+    path = Path(get_package_share_directory(package)) / 'launch' / name
+    return IncludeLaunchDescription(PythonLaunchDescriptionSource(str(path)), launch_arguments=args.items())
+
+
+def setup(context):
+    def arg(name):
+        return LaunchConfiguration(name).perform(context)
+    hardware, sim, tool = arg('hardware'), arg('hardware') == 'sim', arg('tool')
+    params = [str(Path(get_package_share_directory('robot_tasks')) / 'config/tasks.yaml'), {'use_sim_time': sim}]
+
+    def node(name, **extra):
+        return Node(package='robot_tasks', executable=name, output='screen', parameters=params + [extra])
+    out = [
+        include('robot_simulation', 'robot.launch.py', hardware=hardware, tool=tool, gui=arg('gui'), actor=arg('actor'),
+                world=arg('world'),
+                safety='true' if sim or hardware == 'real' else 'false'),
+        include('robot_manipulation', 'move_group.launch.py', hardware=hardware, tool=tool, rviz=arg('rviz')),
+        node('startup', hardware=hardware)]
+    if sim:
+        out.append(Node(package='robot_tasks', executable='sim_homing', output='screen', parameters=params[:1]))
+    if hardware != 'mock':                      # the mock has no scanner and no light curtains
+        out.append(node('safety_monitor', hardware=hardware))
+    if arg('commands') == 'true':
+        out += [Node(package='robot_services', executable='robot_service_server', output='screen'),
+                Node(package='robot_action', executable='robot_action_server', output='screen')]
+    if arg('dashboard') == 'true':
+        out.append(Node(package='robot_dashboard', executable='dashboard', output='screen'))
+    if arg('tasks') == 'true' and hardware != 'mock':
+        out.append(node('rail_station_picker', tool=tool, weights=arg('weights'), hand_eye=arg('hand_eye')))
+        if arg('api') == 'true':
+            out.append(node('mission_api'))
+    return out
+
+
+def generate_launch_description():
+    def flag(name, default, text):
+        return DeclareLaunchArgument(name, default_value=default, choices=['true', 'false'], description=text)
+    return LaunchDescription([
+        DeclareLaunchArgument('tool', default_value='vacuum', choices=['vacuum', 'gripper']),
+        DeclareLaunchArgument('hardware', default_value='sim', choices=['sim', 'mock', 'real']),
+        DeclareLaunchArgument('world', default_value='station', choices=['station', 'warehouse'],
+                              description='surroundings; the stations are the same'),
+        DeclareLaunchArgument('weights', default_value='models/items.pt', description='detector, from train_detector.py'),
+        DeclareLaunchArgument('hand_eye', default_value='', description='result file of the hand-eye calibration'),
+        flag('rviz', 'true', 'RViz with the planning scene'),
+        flag('gui', 'true', 'the Gazebo window'),
+        flag('tasks', 'true', 'the job server (not with hardware:=mock, which has no camera)'),
+        flag('commands', 'true', 'the services /robot/get_state and /robot/check_pose and the action /robot/move'),
+        flag('dashboard', 'false', 'the dashboard window'),
+        flag('api', 'false', 'the HTTP job API'),
+        flag('actor', 'false', 'a person who walks up to the rail and leaves, on a loop'),
+        OpaqueFunction(function=setup)])

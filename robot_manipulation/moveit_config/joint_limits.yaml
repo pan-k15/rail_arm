@@ -1,0 +1,9 @@
+# Rail: soft limits. Speeds: first bring-up values. Rail acceleration from the drive data, arm accelerations assumed.
+joint_limits:
+  rail_joint: {has_position_limits: true, min_position: 0.005, max_position: 2.495, has_velocity_limits: true, max_velocity: 1.0, has_acceleration_limits: true, max_acceleration: 1.5}
+  joint1: {has_velocity_limits: true, max_velocity: 1.047, has_acceleration_limits: true, max_acceleration: 3.0}
+  joint2: {has_velocity_limits: true, max_velocity: 1.047, has_acceleration_limits: true, max_acceleration: 3.0}
+  joint3: {has_velocity_limits: true, max_velocity: 1.047, has_acceleration_limits: true, max_acceleration: 3.0}
+  joint4: {has_velocity_limits: true, max_velocity: 2.094, has_acceleration_limits: true, max_acceleration: 6.0}
+  joint5: {has_velocity_limits: true, max_velocity: 2.094, has_acceleration_limits: true, max_acceleration: 6.0}
+  joint6: {has_velocity_limits: true, max_velocity: 2.094, has_acceleration_limits: true, max_acceleration: 6.0}

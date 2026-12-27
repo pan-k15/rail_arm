@@ -1,0 +1,5 @@
+<library path="robot_manipulation_ik_plugin">
+  <class name="robot_manipulation/IKPlugin" type="robot_manipulation::IKPlugin" base_class_type="kinematics::KinematicsBase">
+    <description>Closed-form IK of the 6-DOF arm, with sampled rail positions for the 7-axis group.</description>
+  </class>
+</library>

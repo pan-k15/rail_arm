@@ -1,0 +1,19 @@
+# Move items of one class from one station's tote to another. Stations are numbered 1 to 4.
+uint8 from_station
+uint8 to_station        # 0 = default outbound station from rail_station.yaml
+string item_class
+uint8 count
+---
+uint8 picked
+string message
+---
+string QUEUED=QUEUED
+string HOMING=HOMING
+string MOVING_RAIL=MOVING_RAIL
+string DETECTING=DETECTING
+string PICKING=PICKING
+string TRANSFERRING=TRANSFERRING
+string PLACING=PLACING
+string PAUSED_SAFETY=PAUSED_SAFETY
+string state
+uint8 picked_so_far

@@ -1,0 +1,54 @@
+# Item classes. size: box = x, y, z; cylinder = diameter, height. m, kg, N, m/s.
+# tools: which tool may pick it. grip_force: upper limit for the gripper. max_speed: TCP speed when held.
+tool_payload: {vacuum: 2.7, gripper: 3.0}
+classes:
+  box_small:
+    shape: box
+    size: [0.085, 0.062, 0.05]
+    mass: 0.4
+    tools: [vacuum, gripper]
+    grip_force: 40
+    pad: rubber
+    max_speed: 0.5
+    color: [0.76, 0.55, 0.33]
+  pouch:
+    shape: box
+    size: [0.11, 0.064, 0.03]
+    mass: 0.3
+    tools: [vacuum, gripper]
+    grip_force: 25
+    pad: soft
+    max_speed: 0.4
+    color: [0.85, 0.20, 0.45]
+  box_medium:
+    shape: box
+    size: [0.12, 0.10, 0.09]
+    mass: 1.2
+    tools: [vacuum]
+    max_speed: 0.4
+    color: [0.62, 0.42, 0.22]
+  bottle_pack:
+    shape: box
+    size: [0.13, 0.10, 0.11]
+    mass: 2.4
+    tools: [vacuum]
+    max_speed: 0.3
+    color: [0.25, 0.60, 0.85]
+  bottle:
+    shape: cylinder
+    size: [0.06, 0.16]
+    mass: 0.6
+    tools: [gripper]
+    grip_force: 35
+    pad: rubber
+    max_speed: 0.4
+    color: [0.20, 0.65, 0.35]
+  small_part:
+    shape: box
+    size: [0.04, 0.03, 0.03]
+    mass: 0.2
+    tools: [gripper]
+    grip_force: 30
+    pad: rubber
+    max_speed: 0.5
+    color: [0.55, 0.55, 0.60]

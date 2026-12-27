@@ -1,0 +1,12 @@
+# MoveIt executes through the rail interlock, never straight to the controller.
+moveit_controller_manager: moveit_simple_controller_manager/MoveItSimpleControllerManager
+moveit_simple_controller_manager:
+  controller_names: [rail_interlock]
+  rail_interlock:
+    type: FollowJointTrajectory
+    action_ns: follow_joint_trajectory
+    default: true
+    joints: [rail_joint, joint1, joint2, joint3, joint4, joint5, joint6]
+trajectory_execution:
+  allowed_start_tolerance: 0.02
+  execution_duration_monitoring: false      # speed scaling can stretch any motion

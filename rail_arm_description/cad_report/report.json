@@ -1,0 +1,318 @@
+{
+ "checks": [
+  {
+   "check": "114 closed bodies in 31 parts",
+   "pass": true,
+   "result": "114"
+  },
+  {
+   "check": "no failing features",
+   "pass": true,
+   "result": "0"
+  },
+  {
+   "check": "saved pose: no interference anywhere",
+   "pass": true,
+   "result": "0"
+  },
+  {
+   "check": "beam sections 3 x 1000 x 250 x 150 plus anchor plates",
+   "pass": true,
+   "result": "[[-0.0, -190.0, 30.0], [3000.0, 255.0, 190.0]]"
+  },
+  {
+   "check": "guide rails, 180 apart",
+   "pass": true,
+   "result": "[[0.0, -101.5, 190.0], [3000.0, 101.5, 212.0]]"
+  },
+  {
+   "check": "carriage plate 500 x 300 x 20",
+   "pass": true,
+   "result": "[[875.0, -150.0, 230.0], [1375.0, 150.0, 250.0]]"
+  },
+  {
+   "check": "riser, arm face at 550",
+   "pass": true,
+   "result": "[[1005.0, -120.0, 250.0], [1245.0, 120.0, 550.0]]"
+  },
+  {
+   "check": "motor 60 dia x 120 plus connector",
+   "pass": true,
+   "result": "[[1095.0, -340.0, 112.78], [1155.0, -220.0, 184.78]]"
+  },
+  {
+   "check": "scanner 80 dia x 100, centred at 200",
+   "pass": true,
+   "result": "[[1380.0, -235.0, 150.0], [1460.0, -155.0, 250.0]]"
+  },
+  {
+   "check": "stands, first at 375, pitch 750, top 650",
+   "pass": true,
+   "result": "[[65.0, 290.0, 0.0], [2935.0, 710.0, 650.0]]"
+  },
+  {
+   "check": "totes 600 x 400 x 300",
+   "pass": true,
+   "result": "[[75.0, 300.0, 650.0], [2925.0, 700.0, 950.0]]"
+  },
+  {
+   "check": "e-stop buttons centred at 1000",
+   "pass": true,
+   "result": "[[-220.0, -470.0, 978.0], [3220.0, -430.0, 1010.0]]"
+  },
+  {
+   "check": "light curtain posts 1400 high",
+   "pass": true,
+   "result": "[[-460.0, -660.0, 0.0], [3460.0, 910.0, 1400.0]]"
+  },
+  {
+   "check": "tool tip where the kinematics put it",
+   "pass": true,
+   "result": "[[1093.5, 468.5, 760.0], [1156.5, 531.5, 1040.0]]"
+  },
+  {
+   "check": "riser and arm base: 6 x M10 on 160, aligned",
+   "pass": true,
+   "result": "[(-80.0, 0.0), (-40.0, -69.28), (-40.0, 69.28), (40.0, -69.28), (40.0, 69.28), (80.0, 0.0)]"
+  },
+  {
+   "check": "scan plane 220 to 230: no robot part in the open 270 degrees",
+   "pass": true,
+   "result": "clear, rail top 212, chain 208.5, stops 218"
+  },
+  {
+   "check": "rack 150 teeth per 1000, pinion 20 teeth",
+   "pass": true,
+   "result": "pitch 6.6667, pinion pitch diameter 42.44, helix 19.528 deg"
+  },
+  {
+   "check": "joints",
+   "pass": true,
+   "result": "30 joints, no conflicts"
+  },
+  {
+   "check": "19 poses over the stroke and in all totes: no collision",
+   "pass": true,
+   "result": "0"
+  },
+  {
+   "check": "station 1: every point in the tote down to 50 above the floor",
+   "pass": true,
+   "result": "3795/3795 with the cup inside, 3795/3795 up to the walls, min clearance 2.0, stretch 0.974"
+  },
+  {
+   "check": "station 2: every point in the tote down to 50 above the floor",
+   "pass": true,
+   "result": "3795/3795 with the cup inside, 3795/3795 up to the walls, min clearance 2.0, stretch 0.974"
+  },
+  {
+   "check": "station 3: every point in the tote down to 50 above the floor",
+   "pass": true,
+   "result": "3795/3795 with the cup inside, 3795/3795 up to the walls, min clearance 2.0, stretch 0.974"
+  },
+  {
+   "check": "station 4: every point in the tote down to 50 above the floor",
+   "pass": true,
+   "result": "3795/3795 with the cup inside, 3795/3795 up to the walls, min clearance 2.0, stretch 0.974"
+  },
+  {
+   "check": "arm to drag chain, whole stroke",
+   "pass": true,
+   "result": "450 min"
+  },
+  {
+   "check": "arm to end stops, whole stroke",
+   "pass": true,
+   "result": "452 min"
+  },
+  {
+   "check": "arm to totes in the travel pose, whole stroke",
+   "pass": true,
+   "result": "85 min"
+  },
+  {
+   "check": "drag chain stays on the tray",
+   "pass": true,
+   "result": "bend reaches X 2858 of 3000"
+  },
+  {
+   "check": "buffer contact and block overrun",
+   "pass": true,
+   "result": "10 from each end of travel; blocks stay on the rail"
+  },
+  {
+   "check": "arm 18 kg, tool 0.8 kg",
+   "pass": true,
+   "result": "[18.0, 0.8]"
+  },
+  {
+   "check": "carriage and riser about 25 kg (20 to 30)",
+   "pass": true,
+   "result": "28.89"
+  },
+  {
+   "check": "drive: peak power under 200 W",
+   "pass": true,
+   "result": "{'force_N': 91.0, 'motor_torque_Nm': 0.215, 'motor_rpm_at_1_m_s': 4500, 'peak_power_W': 101.1, 'speed_at_3000_rpm': 0.67}"
+  },
+  {
+   "check": "STEP read back, every part name present",
+   "pass": true,
+   "result": "114 solids, volume ratio 1.000000, missing []"
+  },
+  {
+   "check": "rail.stl",
+   "pass": true,
+   "result": "91044 triangles, [-20.0, -190.0, 0.0] to [3020.0, 255.0, 224.0]"
+  },
+  {
+   "check": "carriage_riser.stl",
+   "pass": true,
+   "result": "49082 triangles, [-250.0, -340.0, -165.0] to [335.0, 206.0, 320.0]"
+  }
+ ],
+ "reach": {
+  "station_1_cup_fits": {
+   "points": 3795,
+   "reached": 3795,
+   "min_clearance": 2.0,
+   "max_J2_J3_J5": [
+    33.4,
+    123.3,
+    110.4
+   ],
+   "stretch": 0.95
+  },
+  "station_1_kinematic": {
+   "points": 3795,
+   "reached": 3795,
+   "min_clearance": null,
+   "max_J2_J3_J5": [
+    39.4,
+    125.3,
+    114.2
+   ],
+   "stretch": 0.974
+  },
+  "station_2_cup_fits": {
+   "points": 3795,
+   "reached": 3795,
+   "min_clearance": 2.0,
+   "max_J2_J3_J5": [
+    33.4,
+    123.3,
+    110.4
+   ],
+   "stretch": 0.95
+  },
+  "station_2_kinematic": {
+   "points": 3795,
+   "reached": 3795,
+   "min_clearance": null,
+   "max_J2_J3_J5": [
+    39.4,
+    125.3,
+    114.2
+   ],
+   "stretch": 0.974
+  },
+  "station_3_cup_fits": {
+   "points": 3795,
+   "reached": 3795,
+   "min_clearance": 2.0,
+   "max_J2_J3_J5": [
+    33.4,
+    123.3,
+    110.4
+   ],
+   "stretch": 0.95
+  },
+  "station_3_kinematic": {
+   "points": 3795,
+   "reached": 3795,
+   "min_clearance": null,
+   "max_J2_J3_J5": [
+    39.4,
+    125.3,
+    114.2
+   ],
+   "stretch": 0.974
+  },
+  "station_4_cup_fits": {
+   "points": 3795,
+   "reached": 3795,
+   "min_clearance": 2.0,
+   "max_J2_J3_J5": [
+    33.4,
+    123.3,
+    110.4
+   ],
+   "stretch": 0.95
+  },
+  "station_4_kinematic": {
+   "points": 3795,
+   "reached": 3795,
+   "min_clearance": null,
+   "max_J2_J3_J5": [
+    39.4,
+    125.3,
+    114.2
+   ],
+   "stretch": 0.974
+  }
+ },
+ "stroke_clearance": {
+  "drag_chain": 450.0,
+  "end_stops": 451.7630017716052,
+  "totes_in_travel_pose": 85.0
+ },
+ "drive": {
+  "force_N": 91.0,
+  "motor_torque_Nm": 0.215,
+  "motor_rpm_at_1_m_s": 4500,
+  "peak_power_W": 101.1,
+  "speed_at_3000_rpm": 0.67
+ },
+ "mass": {
+  "frame": "carriage frame: carriage centre on the guide block top face (Z 230), X along the rail, Z up",
+  "carriage_riser_kg": 28.89,
+  "cog_mm": [
+   14.96,
+   -41.33,
+   62.12
+  ],
+  "inertia_about_cog_kg_m2": [
+   [
+    0.82403,
+    0.06455,
+    0.03616
+   ],
+   [
+    0.06455,
+    0.91948,
+    -0.15464
+   ],
+   [
+    0.03616,
+    -0.15464,
+    0.79665
+   ]
+  ],
+  "parts_kg": {
+   "carriage": 8.372,
+   "guide_block_x4": 2.04,
+   "pinion_mount": 2.377,
+   "planetary": 0.9,
+   "rail_motor": 1.2,
+   "riser": 12.176,
+   "area_scanner": 1.5,
+   "chain_bracket": 0.108,
+   "pinion": 0.216
+  },
+  "arm_kg": 18.0,
+  "tool_kg": 0.8,
+  "payload_kg": 3.0,
+  "total_moving_kg": 50.69,
+  "rail_section_kg": 60.8
+ }
+}

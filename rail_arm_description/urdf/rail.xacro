@@ -1,0 +1,115 @@
+<?xml version="1.0"?>
+<!-- Rail, carriage, riser and area scanner. Collision boxes are measured from the CAD meshes. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- box from two corners, in the link frame -->
+  <xacro:macro name="col" params="x0 x1 y0 y1 z0 z1">
+    <collision>
+      <origin xyz="${(x0+x1)/2} ${(y0+y1)/2} ${(z0+z1)/2}"/>
+      <geometry><box size="${x1-x0} ${y1-y0} ${z1-z0}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+  <xacro:macro name="rail_axis" params="cfg report">
+    <material name="rail_grey"><color rgba="0.36 0.40 0.44 1"/></material>
+    <material name="carriage_white"><color rgba="0.91 0.92 0.93 1"/></material>
+
+    <link name="world"/>
+    <joint name="rail_base_joint" type="fixed">
+      <parent link="world"/>
+      <child link="rail_base"/>
+    </joint>
+
+    <!-- mass: three CAD rail sections; inertia of a 3.0 x 0.25 x 0.15 m beam. It is fixed, but Gazebo needs a mass. -->
+    <link name="rail_base">
+      <xacro:property name="rm" value="${3*report['mass']['rail_section_kg']}"/>
+      <inertial>
+        <origin xyz="1.5 0 0.115"/>
+        <mass value="${rm}"/>
+        <inertia ixx="${rm*(0.25**2+0.15**2)/12}" ixy="0" ixz="0" iyy="${rm*(3.0**2+0.15**2)/12}" iyz="0" izz="${rm*(3.0**2+0.25**2)/12}"/>
+      </inertial>
+      <visual>
+        <geometry><mesh filename="package://rail_arm_description/meshes/rail.stl" scale="0.001 0.001 0.001"/></geometry>
+        <material name="rail_grey"/>
+      </visual>
+      <!-- beam, guide rails, end stops with buffers, homing switch, anchor feet. The rack is left out: the pinion runs in it. -->
+      <xacro:col x0="0" x1="3.0" y0="-0.125" y1="0.125" z0="0.04" z1="0.19"/>
+      <xacro:col x0="0" x1="3.0" y0="-0.1015" y1="-0.0785" z0="0.19" z1="0.212"/>
+      <xacro:col x0="0" x1="3.0" y0="0.0785" y1="0.1015" z0="0.19" z1="0.212"/>
+      <xacro:col x0="-0.02" x1="0" y0="-0.06" y1="0.06" z0="0.07" z1="0.218"/>
+      <xacro:col x0="3.0" x1="3.02" y0="-0.06" y1="0.06" z0="0.07" z1="0.218"/>
+      <xacro:col x0="0" x1="0.03" y0="-0.013" y1="0.013" z0="0.192" z1="0.218"/>
+      <xacro:col x0="2.97" x1="3.0" y0="-0.013" y1="0.013" z0="0.192" z1="0.218"/>
+      <xacro:col x0="0.034" x1="0.064" y0="0.032" y1="0.056" z0="0.19" z1="0.224"/>
+      <xacro:col x0="0.19" x1="2.81" y0="-0.19" y1="0.255" z0="0" z1="0.057"/>
+      <!-- drag chain and its tray: the space the chain can fill anywhere along the stroke -->
+      <xacro:col x0="0" x1="3.0" y0="0.125" y1="0.211" z0="0.068" z1="0.208"/>
+    </link>
+
+    <joint name="rail_joint" type="prismatic">
+      <parent link="rail_base"/>
+      <child link="carriage"/>
+      <origin xyz="${cfg['rail']['home_x']} 0 ${cfg['rail']['carriage_z']}"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="0" upper="${cfg['rail']['stroke']}" effort="${cfg['rail']['max_effort']}" velocity="${cfg['rail']['max_velocity']}"/>
+    </joint>
+
+    <!-- The CAD report gives one mass, CoG and inertia for carriage + drive + scanner + riser, so all of it sits here. -->
+    <link name="carriage">
+      <xacro:property name="m" value="${report['mass']}"/>
+      <xacro:property name="I" value="${m['inertia_about_cog_kg_m2']}"/>
+      <inertial>
+        <origin xyz="${m['cog_mm'][0]/1000} ${m['cog_mm'][1]/1000} ${m['cog_mm'][2]/1000}"/>
+        <mass value="${m['carriage_riser_kg']}"/>
+        <inertia ixx="${I[0][0]}" ixy="${I[0][1]}" ixz="${I[0][2]}" iyy="${I[1][1]}" iyz="${I[1][2]}" izz="${I[2][2]}"/>
+      </inertial>
+      <visual>
+        <geometry><mesh filename="package://rail_arm_description/meshes/carriage_riser.stl" scale="0.001 0.001 0.001"/></geometry>
+        <material name="carriage_white"/>
+      </visual>
+      <!-- plate; pinion mount; gearbox and motor; chain bracket; end stop strikers -->
+      <xacro:col x0="-0.25" x1="0.25" y0="-0.15" y1="0.15" z0="0" z1="0.02"/>
+      <xacro:col x0="-0.06" x1="0.06" y0="-0.176" y1="-0.15" z0="-0.165" z1="0.02"/>
+      <xacro:col x0="-0.03" x1="0.03" y0="-0.34" y1="-0.176" z0="-0.118" z1="-0.045"/>
+      <xacro:col x0="-0.04" x1="0.02" y0="0.13" y1="0.206" z0="-0.0215" z1="0.02"/>
+      <xacro:col x0="-0.21" x1="-0.198" y0="-0.025" y1="0.025" z0="-0.036" z1="0"/>
+      <xacro:col x0="0.198" x1="0.21" y0="-0.025" y1="0.025" z0="-0.036" z1="0"/>
+      <!-- guide blocks, only the part above the guide rails they wrap around -->
+      <xacro:col x0="-0.227" x1="0.227" y0="-0.114" y1="-0.066" z0="-0.017" z1="0"/>
+      <xacro:col x0="-0.227" x1="0.227" y0="0.066" y1="0.114" z0="-0.017" z1="0"/>
+      <!-- scanner and its bracket -->
+      <xacro:col x0="0.255" x1="0.335" y0="-0.235" y1="-0.155" z0="-0.08" z1="0.02"/>
+      <xacro:col x0="0.195" x1="0.33" y0="-0.23" y1="-0.10" z0="0.02" z1="0.026"/>
+    </link>
+
+    <joint name="riser_joint" type="fixed">
+      <parent link="carriage"/>
+      <child link="riser"/>
+    </joint>
+    <!-- The mass here is only that of the added section; the CAD riser is part of the carriage. -->
+    <link name="riser">
+      <xacro:property name="h0" value="${cfg['riser']['height']}"/>
+      <xacro:property name="he" value="${cfg['riser']['extension']}"/>
+      <xacro:property name="me" value="${cfg['riser']['extension_mass']}"/>
+      <inertial>
+        <origin xyz="0 0 ${h0+he/2}"/>
+        <mass value="${me}"/>
+        <!-- thin square tube, 0.24 m wide -->
+        <inertia ixx="${me*(0.24**2/6+he**2/12)}" ixy="0" ixz="0" iyy="${me*(0.24**2/6+he**2/12)}" iyz="0" izz="${me*0.24**2/3}"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 ${h0+he/2}"/>
+        <geometry><box size="0.24 0.24 ${he}"/></geometry>
+        <material name="carriage_white"/>
+      </visual>
+      <xacro:col x0="-0.12" x1="0.12" y0="-0.12" y1="0.12" z0="0.02" z1="${h0+he}"/>
+    </link>
+
+    <joint name="area_scanner_joint" type="fixed">
+      <parent link="carriage"/>
+      <child link="area_scanner"/>
+      <origin xyz="${cfg['scanner']['xyz'][0]} ${cfg['scanner']['xyz'][1]} ${cfg['scanner']['xyz'][2]}" rpy="0 0 ${cfg['scanner']['yaw']}"/>
+    </joint>
+    <link name="area_scanner"/>
+  </xacro:macro>
+</robot>

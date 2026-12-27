@@ -1,0 +1,3 @@
+#define CVUI_DISABLE_COMPILATION_NOTICES
+#define CVUI_IMPLEMENTATION
+#include "cvui.h"

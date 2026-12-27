@@ -1,0 +1,7 @@
+# ChArUco board for the hand-eye calibration. Measure the printed board: the lengths go straight into the result. m
+board:
+  dictionary: DICT_4X4_50
+  squares: [7, 5]
+  square_length: 0.035
+  marker_length: 0.026
+link: link5                   # the camera is mounted on this link

@@ -1,0 +1,12 @@
+# What the robot is doing now.
+---
+bool ready                      # a movement would be accepted
+string busy_reason              # why not, empty if ready
+bool homed
+float64 speed                   # current speed limit of the safety monitor, 0 to 1
+string job_state                # state of the job server, empty if it is not running
+string[] joint_names            # rail_joint, joint1 .. joint6
+float64[] joint_positions       # m, rad
+geometry_msgs/Point tool        # suction cups in the world frame, m
+float64 lowest_point            # lowest point of tool and camera above the floor, m
+string[] named_poses            # poses the MoveRobot action knows

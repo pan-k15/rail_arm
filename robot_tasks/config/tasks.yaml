@@ -1,0 +1,17 @@
+safety_monitor:
+  ros__parameters:
+    stale_after: 0.2             # s without scanner or curtain data until the robot stops
+    clear_time: 1.0              # s everything has to be clear before the speed comes back
+    mask_margin: 0.05            # m around the known structure
+    curtain_break_margin: 0.05   # m a beam may fall short of the receiver
+rail_station_picker:
+  ros__parameters:
+    max_passes: 5                # a job is passed over at most this often
+sim_homing:
+  ros__parameters:
+    speed: 0.25                  # m/s, before the 25 % limit that holds until the rail is homed
+    start_position: 0.010
+mission_api:
+  ros__parameters:
+    host: 127.0.0.1              # there is no login; open it to a network only behind something that has one
+    port: 8000

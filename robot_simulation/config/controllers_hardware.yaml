@@ -1,0 +1,4 @@
+# On the mock and real bus the drives also take a velocity feed-forward.
+joint_trajectory_controller:
+  ros__parameters:
+    command_interfaces: [position, velocity]

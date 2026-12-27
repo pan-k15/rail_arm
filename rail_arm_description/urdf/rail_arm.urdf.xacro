@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<!-- world > rail_base > carriage (rail_joint) > riser > arm > tool, with the wrist camera and the area scanner. -->
+<robot name="rail_arm" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="tool" default="vacuum"/>
+  <xacro:arg name="hardware" default="sim"/>
+  <xacro:arg name="hardware_params" default=""/>
+  <!-- controller parameters for Gazebo; without it (hardware:=sim) the model has no Gazebo plugins -->
+  <xacro:arg name="controllers_file" default=""/>
+  <!-- arm mounting yaw on the riser: at pi/2, joint1 = 0 faces the stations (+Y) -->
+  <xacro:arg name="arm_yaw" default="1.5707963267948966"/>
+
+  <xacro:property name="tool" value="$(arg tool)"/>
+  <xacro:if value="${tool == 'gripper'}">
+    ${xacro.fatal("tool:=gripper is not available yet: src/parallel_gripper_description has not been supplied")}
+  </xacro:if>
+  <xacro:if value="${tool not in ('vacuum', 'gripper')}">
+    ${xacro.fatal("tool must be vacuum or gripper, not '%s'" % tool)}
+  </xacro:if>
+
+  <xacro:include filename="$(find rail_arm_description)/urdf/rail.xacro"/>
+  <xacro:include filename="$(find rail_arm_description)/urdf/rail_arm.ros2_control.xacro"/>
+  <xacro:include filename="$(find rail_arm_description)/urdf/rail_arm.gazebo.xacro"/>
+  <xacro:include filename="$(find arm_station_description)/urdf/station_arm.urdf.xacro"/>
+
+  <xacro:property name="cfg" value="${xacro.load_yaml('$(find rail_arm_description)/config/rail_arm.yaml')}"/>
+  <!-- JSON is valid YAML -->
+  <xacro:property name="report" value="${xacro.load_yaml('$(find rail_arm_description)/cad_report/report.json')}"/>
+
+  <xacro:rail_axis cfg="${cfg}" report="${report}"/>
+  <xacro:station_arm parent="riser" tool="${tool}">
+    <origin xyz="0 0 ${cfg['riser']['height'] + cfg['riser']['extension']}" rpy="0 0 $(arg arm_yaw)"/>
+  </xacro:station_arm>
+  <xacro:rail_arm_ros2_control hardware="$(arg hardware)" hardware_params="$(arg hardware_params)"/>
+  <xacro:property name="controllers_file" value="$(arg controllers_file)"/>
+  <xacro:if value="${controllers_file != ''}">
+    <xacro:rail_arm_gazebo controllers_file="${controllers_file}"/>
+  </xacro:if>
+</robot>

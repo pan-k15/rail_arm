@@ -1,0 +1,56 @@
+# The station layout, in one place. World frame: floor at the rail's left end, X along the rail, Z up, stations on +Y,
+# open floor on -Y. m and s. The world, planning scene, tasks and safety monitor all read this file.
+rail:
+  length: 3.0
+  home_x: 0.25              # world X of the carriage centre at rail_joint = 0
+  soft_limits: [0.005, 2.495]
+  structure_y: [-0.20, 0.26]  # floor space of the rail, feet and drag chain
+
+stations:                   # tote centres
+  1: {x: 0.375, y: 0.5}
+  2: {x: 1.125, y: 0.5}
+  3: {x: 1.875, y: 0.5}
+  4: {x: 2.625, y: 0.5}
+default_outbound_station: 4
+
+stand:
+  size: [0.62, 0.42]
+  top: 0.65
+  leg: 0.04
+tote:
+  size: [0.60, 0.40, 0.30]  # outside
+  wall: 0.003
+rim_clearance: 0.05         # the tool or held item must be this far above the rim before the rail moves
+
+light_curtains:
+  left: {x: -0.4}
+  right: {x: 3.4}
+light_curtain_posts:
+  emitter_y: -0.60
+  receiver_y: 0.85
+  size: 0.04
+  height: 1.40
+  beam_height: 0.75
+estops:
+  left: {x: -0.2, y: -0.45}
+  right: {x: 3.2, y: -0.45}
+
+scanner:
+  warning_field: 1.5        # m from the scanner
+  protective_field: 0.8
+  warning_speed: 0.25
+
+person:                     # walks in from the front, through the warning field into the protective field, and leaves
+  speed: 0.8
+  pause: 3.0
+  path: [[1.0, -4.0], [1.0, -0.75], [1.0, -4.0]]
+
+# Items in each tote: class, x and y from the tote centre, yaw in deg. One row in front; the back stays free for placing.
+layout:
+  - [box_medium, -0.22, -0.10, 0]
+  - [bottle_pack, -0.08, -0.10, 0]
+  - [pouch, 0.06, -0.11, 0]
+  - [box_small, 0.165, -0.11, 90]
+  - [box_small, 0.25, -0.11, 90]
+  - [bottle, 0.25, 0.02, 0]
+  - [small_part, 0.17, 0.02, 0]

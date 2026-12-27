@@ -1,0 +1,18 @@
+# m, s, m/s
+approach_height: 0.08         # pre-grasp above the item
+lift_height: 0.03             # least straight lift; the arm goes on straight up as far as it can
+contact_gap: 0.002            # cups stop this far above the measured face
+release_height: 0.003         # the item is let go this far above the tote floor
+tcp_speed: 0.5                # relative to the carriage
+tote_speed: 0.3               # wherever the tool or held item is below the rims
+approach_speed: 0.10
+place_speed: 0.20
+grip_timeout: 0.5
+grip_attempts: 2
+place_margin: 0.015           # around a placed item
+place_candidates: 30          # tried places at most
+place_spacing: 0.04           # between them
+rail_offsets: [0.0, 0.06, -0.06, 0.12, -0.12, 0.18, -0.18, 0.25, -0.25, 0.32, -0.32]   # tried when square on does not work
+camera_offset_x: 0.12         # the camera sits this far along +X from the tool at scan
+look_shifts: [0.0, 0.10, -0.10]   # further views when the first shows nothing to pick
+detection_confidence: 0.5

@@ -1,0 +1,8 @@
+# Can the tool get to this point, pointing straight down? Nothing moves.
+geometry_msgs/Point tool        # world frame, m
+float64 yaw                     # about the vertical, rad
+---
+bool reachable
+string message                  # why not
+string[] joint_names
+float64[] joint_positions       # the rail and arm position the robot would take

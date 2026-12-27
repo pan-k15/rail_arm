@@ -1,0 +1,12 @@
+# Move rail and arm to a named pose, or bring the tool to a point above the totes, pointing straight down.
+string named_pose               # see GetRobotState; empty = use tool and yaw
+geometry_msgs/Point tool        # world frame, m
+float64 yaw                     # rad
+float64 speed                   # share of the normal speed, above 0 up to 1; 0 = full
+---
+bool success
+string message
+---
+float64 progress                # 0 to 1
+float64 rail_position           # m
+geometry_msgs/Point tool        # m

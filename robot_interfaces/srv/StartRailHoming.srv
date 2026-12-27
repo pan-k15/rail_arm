@@ -1,0 +1,5 @@
+# Start rail homing. Returns at once; follow RailHomingState for the result.
+bool operator_confirmed   # the operator has checked that the rail is clear; needed on real hardware
+---
+bool accepted
+string message

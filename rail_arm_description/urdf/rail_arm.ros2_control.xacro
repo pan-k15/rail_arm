@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!-- hardware: sim = Gazebo, mock = perfect simulated bus, real = CAN bus.
+     mock and real share one plugin; its per-joint parameters come from the file in hardware_params. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="rail_arm_ros2_control" params="hardware hardware_params">
+    <xacro:if value="${hardware not in ('sim', 'mock', 'real')}">
+      ${xacro.fatal("hardware must be sim, mock or real, not '%s'" % hardware)}
+    </xacro:if>
+    <ros2_control name="rail_arm" type="system">
+      <hardware>
+        <xacro:if value="${hardware == 'sim'}">
+          <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+        </xacro:if>
+        <xacro:unless value="${hardware == 'sim'}">
+          <plugin>robot_arm_hardware/RailArmSystem</plugin>
+          <param name="bus">${'mock' if hardware == 'mock' else 'template'}</param>
+          <param name="params_file">${hardware_params}</param>
+        </xacro:unless>
+      </hardware>
+      <xacro:macro name="axis" params="name start:=0">
+        <joint name="${name}">
+          <command_interface name="position"/>
+          <command_interface name="velocity"/>
+          <state_interface name="position">
+            <xacro:if value="${hardware == 'sim'}"><param name="initial_value">${start}</param></xacro:if>
+          </state_interface>
+          <state_interface name="velocity"/>
+          <state_interface name="effort"/>
+        </joint>
+      </xacro:macro>
+      <!-- like the mock bus: somewhere on the rail, not homed. Never on the hard stop at 0. -->
+      <xacro:axis name="rail_joint" start="0.3"/>
+      <xacro:axis name="joint1"/>
+      <xacro:axis name="joint2"/>
+      <xacro:axis name="joint3"/>
+      <xacro:axis name="joint4"/>
+      <xacro:axis name="joint5"/>
+      <xacro:axis name="joint6"/>
+    </ros2_control>
+  </xacro:macro>
+</robot>

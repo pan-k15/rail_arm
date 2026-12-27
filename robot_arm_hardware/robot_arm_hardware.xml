@@ -1,0 +1,6 @@
+<library path="robot_arm_hardware">
+  <class name="robot_arm_hardware/RailArmSystem" type="robot_arm_hardware::RailArmSystem"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>Rail and 6-DOF arm on a mock or CAN actuator bus, with brakes and rail homing.</description>
+  </class>
+</library>

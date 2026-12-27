@@ -1,0 +1,43 @@
+# Parameters of every axis for hardware:=mock and hardware:=real.
+# rad, m and s. Joint = direction * motor turns / (gear ratio ...) + zero_offset.
+# gear_ratio 1.0, can_id and has_brake (rail) are open until the actuator models are known.
+can_interface: can0
+
+axes:
+  rail_joint:
+    can_id: 7
+    gear_ratio: 10.0
+    travel_per_pinion_turn: 0.1333333   # m. CAD: 20 teeth x 6.6667 mm rack pitch. Calibrate against a measured distance.
+    direction: 1.0
+    zero_offset: 0.0                    # set by homing
+    lower: 0.005                        # soft limits
+    upper: 2.495
+    max_velocity: 1.0
+    has_brake: false                    # false: the servo holds the rail when deactivated
+  joint1: {can_id: 1, gear_ratio: 1.0, direction: 1.0, zero_offset: 0.0, lower: -2.96706, upper: 2.96706, max_velocity: 1.047198, has_brake: false}
+  joint2: {can_id: 2, gear_ratio: 1.0, direction: 1.0, zero_offset: 0.0, lower: -2.094395, upper: 2.094395, max_velocity: 1.047198, has_brake: true}
+  joint3: {can_id: 3, gear_ratio: 1.0, direction: 1.0, zero_offset: 0.0, lower: -2.617994, upper: 2.617994, max_velocity: 1.047198, has_brake: true}
+  joint4: {can_id: 4, gear_ratio: 1.0, direction: 1.0, zero_offset: 0.0, lower: -3.141593, upper: 3.141593, max_velocity: 2.094395, has_brake: false}
+  joint5: {can_id: 5, gear_ratio: 1.0, direction: 1.0, zero_offset: 0.0, lower: -2.094395, upper: 2.094395, max_velocity: 2.094395, has_brake: false}
+  joint6: {can_id: 6, gear_ratio: 1.0, direction: 1.0, zero_offset: 0.0, lower: -6.283185, upper: 6.283185, max_velocity: 2.094395, has_brake: false}
+
+homing:
+  seek_velocity: 0.05
+  approach_velocity: 0.01
+  backoff_distance: 0.02
+  max_switch_travel: 0.10       # the switch must open within this distance
+  start_position: 0.01
+  max_travel: 2.6               # stroke 2.5 m + margin
+  timeout: 90.0
+  tcp_link: suction_tcp
+  min_tcp_height: 1.0           # tote rim 0.95 m + 0.05 m
+
+safety:
+  comms_timeout: 0.05
+  hold_cycles: 3                # hold commands sent before a brake is released
+  brake_release_time: 0.05      # assumed, check the brake data sheet
+  brake_engage_time: 0.05       # assumed, check the brake data sheet
+  sync_tolerance: 0.02          # a first command further away than this is not followed
+
+mock:
+  rail_start: 0.30              # true rail position at power-up, m
