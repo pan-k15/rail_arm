@@ -1,4 +1,5 @@
 """Build the Gazebo world from rail_station.yaml and items.yaml."""
+import copy
 import math
 import sys
 
@@ -106,43 +107,75 @@ def person_sdf(cfg):
             f'<speed>{p["speed"]}</speed><pause>{p["pause"]}</pause>{path}</plugin></model>\n')
 
 
-def warehouse_sdf():
-    parts = warehouse.painted() + warehouse.standing()
+def warehouse_sdf(cells):
+    parts = warehouse.painted(cells) + warehouse.standing(cells)
     return static('warehouse', (0, 0, 0), ''.join(
         part(f'p{i}', *p, collide=False) for i, p in enumerate(parts)))
 
 
-def build(cfg=None, item_cfg=None, person=False, items=True, style='station'):
-    cfg, classes = cfg or config.station(), (item_cfg or config.items())['classes']
-    out = ['''<?xml version="1.0"?>
-<sdf version="1.10"><world name="rail_station">
-<physics name="step" type="dart"><max_step_size>0.002</max_step_size><real_time_factor>1.0</real_time_factor></physics>
-<plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
-<plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
-<plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
-<plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
-<plugin filename="rail_arm_gz_plugins" name="robot_simulation::VacuumTool">
-<parent_link>link6</parent_link><tcp_offset>0.173</tcp_offset><reach>0.005</reach><min_patch>0.06</min_patch></plugin>
-<scene><ambient>0.6 0.6 0.6 1</ambient><background>0.8 0.85 0.9 1</background><shadows>false</shadows></scene>
-<light name="sun" type="directional"><pose>0 0 10 0 0 0</pose><diffuse>0.7 0.7 0.7 1</diffuse><direction>-0.3 0.4 -0.9</direction></light>
-''']
-    out.append(static('floor', (0, 0, 0),
-                      '<collision name="c"><geometry><plane><normal>0 0 1</normal></plane></geometry></collision>'
-                      '<visual name="v"><geometry><plane><normal>0 0 1</normal><size>14 14</size></plane></geometry>'
-                      '<material><diffuse>0.7 0.7 0.68 1</diffuse><ambient>0.7 0.7 0.68 1</ambient></material></visual>'))
-    out += [station_sdf(cfg, s) for s in cfg['stations']]
+def vacuum_sdf(robot):
+    return (f'<plugin filename="rail_arm_gz_plugins" name="robot_simulation::VacuumTool"><robot>{robot}</robot>'
+            f'<model>{robot or "rail_arm"}</model><parent_link>link6</parent_link><tcp_offset>0.173</tcp_offset>'
+            '<reach>0.005</reach><min_patch>0.06</min_patch></plugin>\n')
+
+
+def few_items(cfg, classes):
+    """The first item of every class that the vacuum tool can pick. Every loose item costs much computing time."""
+    seen = set()
+    return [i for i in cfg['layout'] if 'vacuum' in classes[i[0]]['tools'] and not (i[0] in seen or seen.add(i[0]))]
+
+
+def cell_sdf(cfg, classes, items, robot='', x=0.0):
+    """Stations, light curtains, e-stops and items of one robot, moved by x, with the robot's name in all names."""
+    cfg = copy.deepcopy(cfg)
+    if robot:
+        cfg['layout'] = few_items(cfg, classes)
+    for thing in [*cfg['stations'].values(), *cfg['light_curtains'].values(), *cfg['estops'].values()]:
+        thing['x'] += x
+    out = [station_sdf(cfg, s) for s in cfg['stations']]
     out += [curtain_sdf(cfg, side) for side in cfg['light_curtains']]
     for side, e in cfg['estops'].items():
         out.append(static(f'estop_{side}', (e['x'], e['y'], 0),
                           part('post', 'cylinder', (0.048, 0.93), (0, 0, 0.465), STEEL)
                           + part('box', 'box', (0.072, 0.072, 0.048), (0, 0, 0.954), YELLOW)
                           + part('button', 'cylinder', (0.04, 0.032), (0, 0, 0.994), RED)))
+    text = ''.join(out)
+    if robot:
+        text = text.replace('<model name="', f'<model name="{robot}_').replace('<topic>', f'<topic>{robot}/')
     if items:
-        out += [item_sdf(n, classes[c], xyz, yaw) for n, c, xyz, yaw in layout(cfg, classes)]
-    if style == 'warehouse':
-        out.append(warehouse_sdf())
+        text += ''.join(item_sdf(n.replace('item_', f'item_{robot}_', 1) if robot else n, classes[c], xyz, yaw)
+                        for n, c, xyz, yaw in layout(cfg, classes))
+    return text
+
+
+def build(cfg=None, item_cfg=None, person=False, items=True, style='station'):
+    cfg, classes = cfg or config.station(), (item_cfg or config.items())['classes']
+    cells = {name: r['x'] for name, r in config.robots().items()} if style == 'two_cells' else {'': 0.0}
+    ground = 14 + 2 * max(cells.values())
+    out = ['''<?xml version="1.0"?>
+<sdf version="1.10"><world name="rail_station">
+<physics name="step" type="dart"><max_step_size>STEP</max_step_size><real_time_factor>1.0</real_time_factor></physics>
+<plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+<plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+<plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+<plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+<scene><ambient>0.6 0.6 0.6 1</ambient><background>0.8 0.85 0.9 1</background><shadows>false</shadows></scene>
+<light name="sun" type="directional"><pose>0 0 10 0 0 0</pose><diffuse>0.7 0.7 0.7 1</diffuse><direction>-0.3 0.4 -0.9</direction></light>
+''']
+    out += [vacuum_sdf(robot) for robot in cells]
+    if style == 'two_cells':
+        out.append('<plugin filename="rail_arm_gz_plugins" name="robot_simulation::SlowClock"/>\n')
+    out.append(static('floor', (0, 0, 0),
+                      '<collision name="c"><geometry><plane><normal>0 0 1</normal></plane></geometry></collision>'
+                      f'<visual name="v"><geometry><plane><normal>0 0 1</normal><size>{ground} {ground}</size></plane></geometry>'
+                      '<material><diffuse>0.7 0.7 0.68 1</diffuse><ambient>0.7 0.7 0.68 1</ambient></material></visual>'))
+    out += [cell_sdf(cfg, classes, items, robot, x) for robot, x in cells.items()]
+    if style != 'station':
+        out.append(warehouse_sdf(list(cells.values())))
     if person:
         out.append(person_sdf(cfg))
+    # Two robots: one step per controller cycle, or it is too slow to watch
+    out[0] = out[0].replace('STEP', '0.004' if style == 'two_cells' else '0.002')
     return ''.join(out) + '</world></sdf>\n'
 
 

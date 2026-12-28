@@ -162,9 +162,9 @@ RailArmSystem::CallbackReturn RailArmSystem::on_configure(const rclcpp_lifecycle
 
   if (const auto node = get_node(); node && !homing_service_) {
     homing_publisher_ = node->create_publisher<HomingStateMsg>(
-      "/rail_homing/state", rclcpp::QoS(1).transient_local());
+      "rail_homing/state", rclcpp::QoS(1).transient_local());
     homing_service_ = node->create_service<StartHoming>(
-      "/rail_homing/start",
+      "rail_homing/start",
       [this](const StartHoming::Request::SharedPtr request, StartHoming::Response::SharedPtr response) {
         start_homing(*request, *response);
       });

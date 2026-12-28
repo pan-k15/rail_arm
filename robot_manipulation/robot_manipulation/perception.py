@@ -133,15 +133,19 @@ def suction_point(points, floor, least_patch=0.058):
 
 class Detector:
 
-    def __init__(self, weights, confidence=0.5):
+    def __init__(self, weights, confidence=0.5, device=None):
+        """device: None = the graphics card if there is one, 'cpu' = slower, but saves about 0.6 GB of memory."""
         from ultralytics import YOLO
-        self.model, self.confidence = YOLO(str(weights)), confidence
+        self.model, self.confidence, self.device = YOLO(str(weights)), confidence, device or None
+        if self.device == 'cpu':
+            import torch
+            torch.set_num_threads(2)                        # the simulation needs the other cores
         self(np.zeros((480, 640, 3), np.uint8))             # the first call is slow; not in the first pick
         import open3d  # noqa: F401  (the same)
 
     def __call__(self, rgb):
         """List of (class, confidence, x0, y0, x1, y1)."""
-        r = self.model.predict(rgb[..., ::-1], conf=self.confidence, verbose=False)[0]
+        r = self.model.predict(rgb[..., ::-1], conf=self.confidence, device=self.device, verbose=False)[0]
         return [(r.names[int(c)], float(s), *map(float, b))
                 for b, s, c in zip(r.boxes.xyxy.cpu(), r.boxes.conf.cpu(), r.boxes.cls.cpu())]
 

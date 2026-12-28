@@ -1,15 +1,19 @@
 <?xml version="1.0"?>
 <!-- Gazebo only: controller plugin, area scanner and wrist camera. -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-  <xacro:macro name="rail_arm_gazebo" params="controllers_file">
+  <xacro:macro name="rail_arm_gazebo" params="controllers_file robot">
+    <xacro:property name="prefix" value="${robot + '/' if robot else ''}"/>
     <gazebo>
       <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
         <parameters>${controllers_file}</parameters>
+        <xacro:if value="${robot != ''}">
+          <ros><namespace>/${robot}</namespace></ros>
+        </xacro:if>
       </plugin>
     </gazebo>
     <gazebo reference="area_scanner">
       <sensor name="area_scanner" type="gpu_lidar">
-        <topic>scan</topic>
+        <topic>${prefix}scan</topic>
         <gz_frame_id>area_scanner</gz_frame_id>
         <update_rate>25</update_rate>
         <lidar>
@@ -20,7 +24,7 @@
     </gazebo>
     <gazebo reference="wrist_camera">
       <sensor name="wrist_camera" type="rgbd_camera">
-        <topic>wrist_camera</topic>
+        <topic>${prefix}wrist_camera</topic>
         <gz_frame_id>wrist_camera_optical_frame</gz_frame_id>
         <update_rate>10</update_rate>
         <camera>

@@ -29,12 +29,12 @@ class SpeedScaler(Node):
         self.v = self.a = [0.0] * len(self.joints)
         self.last, self.stamp = None, 0.0
         self.output = self.create_publisher(
-            SpeedScalingFactor, f'/{controller}/speed_scaling_input',
+            SpeedScalingFactor, f'{controller}/speed_scaling_input',
             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
-        self.actual = self.create_publisher(Float64, '/speed_scaling/actual', 1)
-        self.create_subscription(Float64, '/speed_scaling', self.on_target, 1)
+        self.actual = self.create_publisher(Float64, 'speed_scaling/actual', 1)
+        self.create_subscription(Float64, 'speed_scaling', self.on_target, 1)
         self.create_subscription(
-            JointTrajectoryControllerState, f'/{controller}/controller_state', self.on_state, 1)
+            JointTrajectoryControllerState, f'{controller}/controller_state', self.on_state, 1)
         self.create_timer(0.05, self.idle)
 
     def on_target(self, msg):

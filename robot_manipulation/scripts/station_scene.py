@@ -14,7 +14,7 @@ from robot_simulation import config
 def main():
     rclpy.init()
     node = Node('station_scene')
-    client = node.create_client(ApplyPlanningScene, '/apply_planning_scene')
+    client = node.create_client(ApplyPlanningScene, 'apply_planning_scene')
     if not client.wait_for_service(timeout_sec=60.0):
         node.get_logger().error('move_group does not answer; the station is NOT in the planning scene')
         return 1

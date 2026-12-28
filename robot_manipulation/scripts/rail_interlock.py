@@ -37,14 +37,14 @@ class RailInterlock(Node):
         self.lock = threading.Lock()
         group = ReentrantCallbackGroup()
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
-        self.create_subscription(String, '/robot_description', self.on_urdf, latched)
-        self.create_subscription(JointState, '/joint_states', self.on_joints, 10)
-        self.create_subscription(AttachedCollisionObject, '/held_item', self.on_held, latched)
-        self.create_subscription(ControllerManagerActivity, '/controller_manager/activity', self.on_activity, latched)
+        self.create_subscription(String, 'robot_description', self.on_urdf, latched)
+        self.create_subscription(JointState, 'joint_states', self.on_joints, 10)
+        self.create_subscription(AttachedCollisionObject, 'held_item', self.on_held, latched)
+        self.create_subscription(ControllerManagerActivity, 'controller_manager/activity', self.on_activity, latched)
         self.client = ActionClient(
-            self, FollowJointTrajectory, f'/{controller}/follow_joint_trajectory', callback_group=group)
+            self, FollowJointTrajectory, f'{controller}/follow_joint_trajectory', callback_group=group)
         self.server = ActionServer(
-            self, FollowJointTrajectory, '/rail_interlock/follow_joint_trajectory', self.execute,
+            self, FollowJointTrajectory, 'rail_interlock/follow_joint_trajectory', self.execute,
             goal_callback=self.on_goal, cancel_callback=lambda _: CancelResponse.ACCEPT, callback_group=group)
 
     def on_urdf(self, msg):

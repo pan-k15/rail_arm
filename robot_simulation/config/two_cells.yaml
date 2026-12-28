@@ -1,0 +1,4 @@
+# Robots of world:=two_cells. The name is the ROS namespace, x the place of the cell's origin in the hall (m).
+# Everything about a robot, such as its stations, stays in the coordinates of its own cell.
+arm1: {x: 0.0}
+arm2: {x: 6.0}                # far enough that no area scanner sees the other cell

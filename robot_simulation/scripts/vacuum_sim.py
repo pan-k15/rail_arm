@@ -17,10 +17,10 @@ class VacuumSim(Node):
         self.build_up = self.declare_parameter('build_up_time', 0.2).value
         self.dt = 1.0 / self.declare_parameter('frequency', 50.0).value
         self.on, self.item, self.pressure = False, '', 0.0
-        self.valve = self.create_publisher(Bool, '/vacuum/valve', 10)
-        self.state = self.create_publisher(VacuumState, '/vacuum/state', 10)
-        self.create_subscription(String, '/vacuum/item', self.on_item, 10)
-        self.create_service(SetBool, '/vacuum/set', self.on_set)
+        self.valve = self.create_publisher(Bool, 'vacuum/valve', 10)
+        self.state = self.create_publisher(VacuumState, 'vacuum/state', 10)
+        self.create_subscription(String, 'vacuum/item', self.on_item, 10)
+        self.create_service(SetBool, 'vacuum/set', self.on_set)
         self.create_timer(self.dt, self.step)
 
     def on_item(self, msg):

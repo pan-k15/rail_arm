@@ -27,7 +27,7 @@ namespace robot_dashboard
 class RobotLink : public rclcpp::Node, public Commands
 {
 public:
-  RobotLink();
+  explicit RobotLink(const std::string & robot);           // its namespace, empty if there is only one
   State state();
 
   void estop() override;

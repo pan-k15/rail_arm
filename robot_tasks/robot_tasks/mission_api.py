@@ -33,9 +33,9 @@ class Mission(Node):
         self.port = self.declare_parameter('port', 8000).value
         self.cfg, self.classes = config.station(), config.items()['classes']
         self.status, self.jobs = None, {}
-        self.create_subscription(String, '/rail/status', self.on_status,
+        self.create_subscription(String, 'rail/status', self.on_status,
                                  QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
-        self.client = ActionClient(self, RailPick, '/rail_pick')
+        self.client = ActionClient(self, RailPick, 'rail_pick')
 
     def on_status(self, msg):
         self.status = json.loads(msg.data)

@@ -56,19 +56,82 @@ std::string describe(const Job & j)
 {
   return cv::format("%s  %d -> %d   %d of %d", j.item.c_str(), j.from, j.to, j.picked, j.count);
 }
+
+struct Status
+{
+  unsigned color;
+  std::string what, why;
+};
+
+Status status(const State & s)
+{
+  if (!s.alarm.empty()) {
+    return {RED, "E-STOP NOT CONFIRMED", s.alarm};
+  }
+  if (s.estop) {
+    return {RED, "E-STOP", "The robot is stopped. Look first, then reset."};
+  }
+  if (!s.robot_online) {
+    return {DIM, "OFFLINE", "No answer from the robot. Is the bringup running?"};
+  }
+  if (!s.fault.empty()) {
+    return {RED, "FAULT", s.fault};
+  }
+  if (s.speed < 0.999) {
+    return {AMBER, s.speed > 0.0 ? "SLOW" : "PAUSED", s.speed_reason};
+  }
+  if (!s.ready) {
+    return {BLUE, "BUSY", s.busy_reason};
+  }
+  return {GREEN, "READY", s.jobs_online ? "" : "No job server: only single moves"};
+}
 }  // namespace
 
-void View::draw(cv::Mat & frame, const State & state, Commands & commands)
+void View::draw(cv::Mat & frame, const std::vector<Robot> & robots)
 {
-  frame.create(WINDOW_SIZE, CV_8UC3);
+  top_ = robots.size() > 1 ? STRIP_HEIGHT : 0;
+  frame.create(WINDOW_SIZE + cv::Size(0, top_), CV_8UC3);
   frame = cv::Scalar(29, 26, 24);
-  header(frame, state, commands);
+  if (robots.empty()) {
+    return;
+  }
+  chosen_ = std::min(chosen_, robots.size() - 1);
+  if (robots.size() > 1) {
+    tabs(frame, robots);
+  }
+  header(frame, robots);
+  const State & state = robots[chosen_].state;
+  Commands & commands = *robots[chosen_].commands;
   rail(frame, state);
   robot(frame, state);
   jobs(frame, state, commands);
   moves(frame, state, commands);
   camera(frame, state, commands);
   log(frame, state);
+}
+
+void View::tabs(cv::Mat & f, const std::vector<Robot> & robots)
+{
+  const int width = (1180 - 10 * (static_cast<int>(robots.size()) - 1)) / static_cast<int>(robots.size());
+  for (size_t i = 0; i < robots.size(); ++i) {
+    const auto & s = robots[i].state;
+    const cv::Rect r(10 + static_cast<int>(i) * (width + 10), 70, width, 44);
+    if (cvui::iarea(r.x, r.y, r.width, r.height) == cvui::CLICK && i != chosen_) {
+      if (camera_on_) {                   // only the camera that is looked at computes
+        robots[chosen_].commands->show_camera(false);
+        robots[i].commands->show_camera(true);
+      }
+      asked_.clear();                     // a question was about the other robot
+      chosen_ = i;
+    }
+    const auto now = status(s);
+    cvui::rect(f, r.x, r.y, r.width, r.height, i == chosen_ ? 0xffffff : BORDER, i == chosen_ ? 0x3a3f44 : PANEL);
+    cvui::rect(f, r.x + 1, r.y + 1, 8, r.height - 2, now.color, now.color);
+    text(f, r.x + 20, r.y + 7, robots[i].name, i == chosen_ ? WHITE : GREY, 0.5);
+    text(f, r.x + 110, r.y + 8, now.what);
+    text(f, r.x + 20, r.y + 27, cut(s.has_job ? describe(s.job) + "   " + s.job_state : now.why,
+      static_cast<size_t>(width / 7.6) - 4), GREY, 0.38);
+  }
 }
 
 bool View::confirmed(cv::Mat & f, const cv::Rect & r, const std::string & label, bool enabled)
@@ -83,27 +146,15 @@ bool View::confirmed(cv::Mat & f, const cv::Rect & r, const std::string & label,
   return asking;
 }
 
-void View::header(cv::Mat & f, const State & s, Commands & c)
+void View::header(cv::Mat & f, const std::vector<Robot> & robots)
 {
-  text(f, 16, 18, "RAIL ARM", WHITE, 0.8);
-  unsigned color = GREEN;
-  std::string what = "READY", why = s.jobs_online ? "" : "No job server: only single moves";
-  if (!s.alarm.empty()) {
-    color = RED, what = "E-STOP NOT CONFIRMED", why = s.alarm;
-  } else if (s.estop) {
-    color = RED, what = "E-STOP", why = "The robot is stopped. Look first, then reset.";
-  } else if (!s.robot_online) {
-    color = DIM, what = "OFFLINE", why = "No answer from the robot. Is the bringup running?";
-  } else if (!s.fault.empty()) {
-    color = RED, what = "FAULT", why = s.fault;
-  } else if (s.speed < 0.999) {
-    color = AMBER, what = s.speed > 0.0 ? "SLOW" : "PAUSED", why = s.speed_reason;
-  } else if (!s.ready) {
-    color = BLUE, what = "BUSY", why = s.busy_reason;
-  }
-  cvui::rect(f, 170, 14, 230, 42, color, color);
-  text(f, 182, 28, what, 0xffffff, 0.5);
-  text(f, 415, 28, cut(why, 47));
+  const State & s = robots[chosen_].state;
+  Commands & c = *robots[chosen_].commands;
+  text(f, 16, 18, robots.size() > 1 ? robots[chosen_].name : "RAIL ARM", WHITE, 0.8);
+  const auto now = status(s);
+  cvui::rect(f, 170, 14, 230, 42, now.color, now.color);
+  text(f, 182, 28, now.what, 0xffffff, 0.5);
+  text(f, 415, 28, cut(now.why, 47));
 
   if (confirmed(f, {770, 14, 125, 42}, "Reset e-stop", s.estop)) {
     c.reset_estop();
@@ -111,19 +162,22 @@ void View::header(cv::Mat & f, const State & s, Commands & c)
   if (confirmed(f, {903, 14, 125, 42}, "Clear fault", !s.fault.empty() && !s.estop)) {
     c.clear_fault();
   }
-  // Always active, and on pressing, not on letting go
+  // Always active, for all robots, and on pressing, not on letting go
   const cv::Rect stop(1040, 8, 150, 54);
   const int mouse = cvui::iarea(stop.x, stop.y, stop.width, stop.height);
   cvui::rect(f, stop.x, stop.y, stop.width, stop.height, 0xffffff, mouse == cvui::OUT ? RED : 0xe53935);
-  text(f, stop.x + 34, stop.y + 19, "E-STOP", 0xffffff, 0.65);
+  const bool several = robots.size() > 1;
+  text(f, stop.x + (several ? 14 : 34), stop.y + 19, several ? "E-STOP ALL" : "E-STOP", 0xffffff, several ? 0.6 : 0.65);
   if (mouse == cvui::DOWN) {
-    c.estop();
+    for (const auto & robot : robots) {
+      robot.commands->estop();
+    }
   }
 }
 
 void View::rail(cv::Mat & f, const State & s)
 {
-  const cv::Rect r(10, 72, 1180, 138);
+  const cv::Rect r(10, top_ + 72, 1180, 138);
   panel(f, r, "Rail");
   const double scale = (r.width - 80) / layout_.rail_length;
   const auto px = [&](double x) {return r.x + 40 + static_cast<int>(x * scale);};
@@ -146,7 +200,7 @@ void View::rail(cv::Mat & f, const State & s)
 
 void View::robot(cv::Mat & f, const State & s)
 {
-  const cv::Rect r(10, 220, 280, 370);
+  const cv::Rect r(10, top_ + 220, 280, 370);
   panel(f, r, "Robot");
   int y = r.y + 38;
   const auto row = [&](const std::string & name, const std::string & value, unsigned color = WHITE) {
@@ -180,7 +234,7 @@ void View::robot(cv::Mat & f, const State & s)
 
 void View::jobs(cv::Mat & f, const State & s, Commands & c)
 {
-  const cv::Rect r(300, 220, 430, 370);
+  const cv::Rect r(300, top_ + 220, 430, 370);
   panel(f, r, "Pick job");
   const auto stations = [&](int y, const std::string & name, int & chosen) {
       text(f, r.x + 12, y + 8, name, GREY);
@@ -240,7 +294,7 @@ void View::jobs(cv::Mat & f, const State & s, Commands & c)
 
 void View::moves(cv::Mat & f, const State & s, Commands & c)
 {
-  const cv::Rect r(740, 220, 450, 190);
+  const cv::Rect r(740, top_ + 220, 450, 190);
   panel(f, r, "Move to");
   const bool possible = s.robot_online && s.ready && !s.estop && !s.moving;
   int i = 0;
@@ -271,7 +325,7 @@ void View::moves(cv::Mat & f, const State & s, Commands & c)
 
 void View::camera(cv::Mat & f, const State & s, Commands & c)
 {
-  const cv::Rect r(740, 420, 450, 370);
+  const cv::Rect r(740, top_ + 420, 450, 370);
   panel(f, r, "Wrist camera");
   const bool before = camera_on_;
   cvui::checkbox(f, r.x + 370, r.y + 9, "Show", &camera_on_);
@@ -293,7 +347,7 @@ void View::camera(cv::Mat & f, const State & s, Commands & c)
 
 void View::log(cv::Mat & f, const State & s)
 {
-  const cv::Rect r(10, 600, 720, 190);
+  const cv::Rect r(10, top_ + 600, 720, 190);
   panel(f, r, "Messages");
   const size_t lines = 7, first = s.log.size() > lines ? s.log.size() - lines : 0;
   for (size_t i = first; i < s.log.size(); ++i) {

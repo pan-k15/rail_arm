@@ -22,8 +22,8 @@ class RobotServiceServer(Node):
         cfg = config.station()
         self.least_height = config.rim_height(cfg) + cfg['rim_clearance'] + 0.01
         self.motion, self.watch = Motion(self), RobotWatch(self, group)
-        self.create_service(GetRobotState, '/robot/get_state', self.on_state, callback_group=group)
-        self.create_service(CheckPose, '/robot/check_pose', self.on_check, callback_group=group)
+        self.create_service(GetRobotState, 'robot/get_state', self.on_state, callback_group=group)
+        self.create_service(CheckPose, 'robot/check_pose', self.on_check, callback_group=group)
 
     def known(self):
         return self.motion.kinematics is not None and all(j in self.motion.q for j in JOINTS)

@@ -27,12 +27,12 @@ class SimHoming(Node):
         self.end = config.station()['rail']['soft_limits'][0]
         self.rail, self.busy = None, False
         group = ReentrantCallbackGroup()
-        self.state = self.create_publisher(S, '/rail_homing/state', QoSProfile(
+        self.state = self.create_publisher(S, 'rail_homing/state', QoSProfile(
             depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
-        self.create_subscription(JointState, '/joint_states', self.on_joints, 10, callback_group=group)
+        self.create_subscription(JointState, 'joint_states', self.on_joints, 10, callback_group=group)
         self.client = ActionClient(
-            self, FollowJointTrajectory, '/rail_interlock/follow_joint_trajectory', callback_group=group)
-        self.create_service(StartRailHoming, '/rail_homing/start', self.on_start, callback_group=group)
+            self, FollowJointTrajectory, 'rail_interlock/follow_joint_trajectory', callback_group=group)
+        self.create_service(StartRailHoming, 'rail_homing/start', self.on_start, callback_group=group)
         self.publish(S.NOT_HOMED, 'not homed')
 
     def on_joints(self, msg):

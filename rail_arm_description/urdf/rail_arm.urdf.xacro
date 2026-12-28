@@ -6,6 +6,8 @@
   <xacro:arg name="hardware_params" default=""/>
   <!-- controller parameters for Gazebo; without it (hardware:=sim) the model has no Gazebo plugins -->
   <xacro:arg name="controllers_file" default=""/>
+  <!-- Gazebo only: ROS namespace and prefix of the sensor topics, when there are several robots -->
+  <xacro:arg name="robot" default=""/>
   <!-- arm mounting yaw on the riser: at pi/2, joint1 = 0 faces the stations (+Y) -->
   <xacro:arg name="arm_yaw" default="1.5707963267948966"/>
 
@@ -33,6 +35,6 @@
   <xacro:rail_arm_ros2_control hardware="$(arg hardware)" hardware_params="$(arg hardware_params)"/>
   <xacro:property name="controllers_file" value="$(arg controllers_file)"/>
   <xacro:if value="${controllers_file != ''}">
-    <xacro:rail_arm_gazebo controllers_file="${controllers_file}"/>
+    <xacro:rail_arm_gazebo controllers_file="${controllers_file}" robot="$(arg robot)"/>
   </xacro:if>
 </robot>

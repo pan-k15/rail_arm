@@ -47,9 +47,9 @@ class RobotActionServer(Node):
         self.least_height = config.rim_height(cfg) + cfg['rim_clearance'] + 0.01
         self.motion, self.watch = Motion(self), RobotWatch(self, group)
         self.lock, self.busy = threading.Lock(), False
-        self.moving = self.create_publisher(Bool, '/robot/moving', LATCHED)
+        self.moving = self.create_publisher(Bool, 'robot/moving', LATCHED)
         self.moving.publish(Bool(data=False))
-        self.server = ActionServer(self, MoveRobot, '/robot/move', self.execute, goal_callback=self.on_goal,
+        self.server = ActionServer(self, MoveRobot, 'robot/move', self.execute, goal_callback=self.on_goal,
                                    cancel_callback=lambda _: CancelResponse.ACCEPT, callback_group=group)
 
     def on_goal(self, goal):

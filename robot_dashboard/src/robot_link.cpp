@@ -9,11 +9,11 @@ namespace robot_dashboard
 
 using namespace std::chrono_literals;
 
-RobotLink::RobotLink()
-: Node("robot_dashboard")
+RobotLink::RobotLink(const std::string & robot)
+: Node("robot_dashboard", robot)
 {
   const auto latched = rclcpp::QoS(1).transient_local();
-  joints_ = create_subscription<sensor_msgs::msg::JointState>("/joint_states", 10,
+  joints_ = create_subscription<sensor_msgs::msg::JointState>("joint_states", 10,
       [this](const sensor_msgs::msg::JointState & m) {
         const std::lock_guard lock(mutex_);
         joints_at_ = Clock::now();
@@ -25,26 +25,26 @@ RobotLink::RobotLink()
           }
         }
       });
-  homing_ = create_subscription<robot_interfaces::msg::RailHomingState>("/rail_homing/state", latched,
+  homing_ = create_subscription<robot_interfaces::msg::RailHomingState>("rail_homing/state", latched,
       [this](const robot_interfaces::msg::RailHomingState & m) {
         const std::lock_guard lock(mutex_);
         state_.homed = m.homed;
         state_.homing = m.message;
       });
-  vacuum_ = create_subscription<robot_interfaces::msg::VacuumState>("/vacuum/state", 10,
+  vacuum_ = create_subscription<robot_interfaces::msg::VacuumState>("vacuum/state", 10,
       [this](const robot_interfaces::msg::VacuumState & m) {
         const std::lock_guard lock(mutex_);
         vacuum_at_ = Clock::now();
         state_.pressure = m.pressure_kpa;
         state_.gripped = m.gripped;
       });
-  jobs_ = create_subscription<std_msgs::msg::String>("/rail/status", latched, [this](const std_msgs::msg::String & m) {
+  jobs_ = create_subscription<std_msgs::msg::String>("rail/status", latched, [this](const std_msgs::msg::String & m) {
         const std::lock_guard lock(mutex_);
         if (!read_jobs(m.data, state_)) {
           RCLCPP_WARN_ONCE(get_logger(), "/rail/status cannot be read");
         }
       });
-  safety_ = create_subscription<std_msgs::msg::String>("/safety/state", latched, [this](const std_msgs::msg::String & m) {
+  safety_ = create_subscription<std_msgs::msg::String>("safety/state", latched, [this](const std_msgs::msg::String & m) {
         const std::lock_guard lock(mutex_);
         if (!read_safety(m.data, state_)) {
           RCLCPP_WARN_ONCE(get_logger(), "/safety/state cannot be read");
@@ -52,13 +52,13 @@ RobotLink::RobotLink()
           state_.alarm.clear();
         }
       });
-  get_state_ = create_client<GetState>("/robot/get_state");
-  estop_ = create_client<Trigger>("/safety/estop");
-  reset_ = create_client<Trigger>("/safety/reset");
-  clear_ = create_client<Trigger>("/rail/clear_fault");
-  home_ = create_client<Homing>("/rail_homing/start");
-  pick_ = rclcpp_action::create_client<Pick>(this, "/rail_pick");
-  move_ = rclcpp_action::create_client<Move>(this, "/robot/move");
+  get_state_ = create_client<GetState>("robot/get_state");
+  estop_ = create_client<Trigger>("safety/estop");
+  reset_ = create_client<Trigger>("safety/reset");
+  clear_ = create_client<Trigger>("rail/clear_fault");
+  home_ = create_client<Homing>("rail_homing/start");
+  pick_ = rclcpp_action::create_client<Pick>(this, "rail_pick");
+  move_ = rclcpp_action::create_client<Move>(this, "robot/move");
   timer_ = create_wall_timer(200ms, [this] {poll();});
 }
 
@@ -89,8 +89,8 @@ void RobotLink::poll()
 {
   const std::lock_guard lock(mutex_);
   const auto now = Clock::now();
-  state_.jobs_online = count_publishers("/rail/status") > 0;
-  if (count_publishers("/safety/state") == 0) {     // the last message of a safety monitor that is gone
+  state_.jobs_online = count_publishers("rail/status") > 0;
+  if (count_publishers("safety/state") == 0) {     // the last message of a safety monitor that is gone
     state_.estop = false;
     state_.speed = 0.0;
     state_.speed_reason = "no safety monitor";
@@ -275,7 +275,7 @@ void RobotLink::show_camera(bool on)
     state_.camera.release();
     return;
   }
-  camera_ = create_subscription<sensor_msgs::msg::Image>("/wrist_camera/image", rclcpp::SensorDataQoS().keep_last(1),
+  camera_ = create_subscription<sensor_msgs::msg::Image>("wrist_camera/image", rclcpp::SensorDataQoS().keep_last(1),
       [this](const sensor_msgs::msg::Image::ConstSharedPtr & m) {
         try {
           const cv::Mat picture = cv_bridge::toCvCopy(m, "bgr8")->image;

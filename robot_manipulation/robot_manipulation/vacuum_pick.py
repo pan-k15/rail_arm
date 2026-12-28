@@ -35,21 +35,21 @@ def lying(size, patch, height):
 
 class VacuumPicker:
 
-    def __init__(self, node, motion, weights, hand_eye=''):
+    def __init__(self, node, motion, weights, hand_eye='', device=None):
         self.node, self.motion, self.p = node, motion, motion.params
         self.cfg, self.items = config.station(), config.items()
         if not Path(weights).is_file():
             raise FileNotFoundError(f'no detector weights at {Path(weights).resolve()}; make_dataset.py and '
                                     'train_detector.py create them')
-        self.detector = Detector(weights, self.p['detection_confidence'])
+        self.detector = Detector(weights, self.p['detection_confidence'], device)
         self.hand_eye = yaml.safe_load(Path(hand_eye).read_text()) if hand_eye else None
         self.floor = self.cfg['stand']['top'] + self.cfg['tote']['wall']
         self.clear = config.rim_height(self.cfg) + self.cfg['rim_clearance'] + 0.01
         self.gripped, self.pressure, self.held = False, 0.0, None
         group = ReentrantCallbackGroup()
         self.camera = Camera(node, group)
-        node.create_subscription(VacuumState, '/vacuum/state', self._on_state, 10, callback_group=group)
-        self.valve = node.create_client(SetBool, '/vacuum/set', callback_group=group)
+        node.create_subscription(VacuumState, 'vacuum/state', self._on_state, 10, callback_group=group)
+        self.valve = node.create_client(SetBool, 'vacuum/set', callback_group=group)
 
     def _on_state(self, msg):
         self.gripped, self.pressure = msg.gripped, msg.pressure_kpa

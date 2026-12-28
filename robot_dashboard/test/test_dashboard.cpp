@@ -46,10 +46,19 @@ protected:
     mouse(cv::EVENT_MOUSEMOVE, {1, 1});
   }
 
+  std::vector<Robot> robots()
+  {
+    std::vector<Robot> out{{"arm1", state, &commands}};
+    if (two) {
+      out.push_back({"arm2", other, &other_commands});
+    }
+    return out;
+  }
+
   void mouse(int event, cv::Point at)
   {
     cvui::handleMouse(event, at.x, at.y, 0, &cvui::internal::getContext(WINDOW));
-    view.draw(frame, state, commands);
+    view.draw(frame, robots());
     cvui::update(WINDOW);
   }
 
@@ -62,8 +71,9 @@ protected:
 
   View view{{3.0, 0.25, {{1, 0.375}, {2, 1.125}, {3, 1.875}, {4, 2.625}},
     {{"bottle", {"gripper"}}, {"box_medium", {"vacuum"}}, {"pouch", {"vacuum", "gripper"}}}}};
-  State state;
-  Recorder commands;
+  State state, other;
+  Recorder commands, other_commands;
+  bool two = false;
   cv::Mat frame;
   using Calls = std::vector<std::string>;
 };
@@ -157,6 +167,38 @@ TEST_F(Dashboard, cancel_jobs_and_camera)
   EXPECT_EQ(commands.calls, (Calls{"cancel jobs", "camera on", "camera off"}));
 }
 
+TEST_F(Dashboard, two_robots)
+{
+  const cv::Point tab2{900, 92}, down{0, STRIP_HEIGHT};
+  two = true;
+  other = state;
+  click(ESTOP);
+  EXPECT_EQ(commands.calls, Calls{"estop"});
+  EXPECT_EQ(other_commands.calls, Calls{"estop"});
+  commands.calls.clear();
+  other_commands.calls.clear();
+
+  click(SEND + down);
+  click(CAMERA + down);
+  click(tab2);
+  click(SEND + down);
+  click(FIRST_POSE + down);
+  EXPECT_EQ(commands.calls, (Calls{"job 1 3 box_medium 1", "camera on", "camera off"}));
+  EXPECT_EQ(other_commands.calls, (Calls{"camera on", "job 1 3 box_medium 1", "at_station_1 0.50"}));
+  commands.calls.clear();
+  other_commands.calls.clear();
+
+  state.estop = other.estop = true;       // the second click is on another robot: ask again
+  click(RESET);
+  click({200, 92});
+  click(RESET);
+  EXPECT_EQ(commands.calls, Calls{"camera on"});              // the camera follows the tab
+  EXPECT_EQ(other_commands.calls, Calls{"camera off"});
+  click(RESET);
+  EXPECT_EQ(commands.calls, (Calls{"camera on", "reset"}));
+  EXPECT_EQ(other_commands.calls, Calls{"camera off"});
+}
+
 TEST_F(Dashboard, reads_the_status)
 {
   const std::string job = R"({"id":"a","from_station":1,"to_station":3,"item_class":"pouch","count":2,"picked":1)";
@@ -175,7 +217,7 @@ TEST_F(Dashboard, reads_the_status)
   EXPECT_DOUBLE_EQ(state.speed, 0.25);
   EXPECT_FALSE(read_safety(R"({"speed":0.5})", state));
   EXPECT_EQ(state.speed_reason, "person near");
-  view.draw(frame, state, commands);
+  view.draw(frame, robots());
   if (const char * path = std::getenv("DASHBOARD_PICTURE")) {
     cv::imwrite(path, frame);
   }

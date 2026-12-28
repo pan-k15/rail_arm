@@ -5,7 +5,9 @@ This logic is for simulation and testing. It does not replace safety-rated hardw
 Services: /safety/estop (Trigger), /safety/reset (Trigger, by hand after an e-stop). State as JSON on /safety/state.
 """
 import json
+import math
 import threading
+import time
 
 import numpy as np
 import rclpy
@@ -45,24 +47,29 @@ class SafetyMonitor(Node):
         self.kinematics, self.homed, self.last = None, False, None
         self.rail, self.seen = [], {'scanner': None, **{f'light curtain {s}': None for s in cfg['light_curtains']}}
         # E-stop services and the calls they make: a node of its own, so they never hold up the scanner
-        self.commands = commands = rclpy.create_node('safety_commands', use_global_arguments=False)
+        self.commands = commands = rclpy.create_node(
+            'safety_commands', namespace=self.get_namespace(), use_global_arguments=False)
         group = ReentrantCallbackGroup()
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
-        self.output = self.create_publisher(Float64, '/speed_scaling', 1)
-        self.state = self.create_publisher(String, '/safety/state', latched)
-        self.create_subscription(String, '/robot_description', self.on_urdf, latched)
-        self.create_subscription(JointState, '/joint_states', self.on_joints, 10)
-        self.create_subscription(RailHomingState, '/rail_homing/state', self.on_homing, latched)
-        self.create_subscription(LaserScan, '/scan', self.on_scan, 5)
+        self.output = self.create_publisher(Float64, 'speed_scaling', 1)
+        self.state = self.create_publisher(String, 'safety/state', latched)
+        self.create_subscription(String, 'robot_description', self.on_urdf, latched)
+        self.create_subscription(JointState, 'joint_states', self.on_joints, 10)
+        self.create_subscription(RailHomingState, 'rail_homing/state', self.on_homing, latched)
+        self.create_subscription(LaserScan, 'scan', self.on_scan, 5)
         for side in cfg['light_curtains']:
             self.create_subscription(
-                PointCloud2, f'/light_curtain/{side}', lambda m, s=side: self.on_curtain(f'light curtain {s}', m), 5)
-        commands.create_service(Trigger, '/safety/estop', self.on_estop, callback_group=group)
-        commands.create_service(Trigger, '/safety/reset', self.on_reset, callback_group=group)
+                PointCloud2, f'light_curtain/{side}', lambda m, s=side: self.on_curtain(f'light curtain {s}', m), 5)
+        commands.create_service(Trigger, 'safety/estop', self.on_estop, callback_group=group)
+        commands.create_service(Trigger, 'safety/reset', self.on_reset, callback_group=group)
+        # Several robots in one simulation: hold this one instead of pausing the world
+        self.pause_world = self.declare_parameter('pause_world', True).value
+        self.actual = math.nan
+        commands.create_subscription(Float64, 'speed_scaling/actual', self.on_actual, 1, callback_group=group)
         self.world = commands.create_client(ControlWorld, '/world/rail_station/control', callback_group=group)
         self.component = commands.create_client(
-            SetHardwareComponentState, '/controller_manager/set_hardware_component_state', callback_group=group)
-        self.switch = commands.create_client(SwitchController, '/controller_manager/switch_controller', callback_group=group)
+            SetHardwareComponentState, 'controller_manager/set_hardware_component_state', callback_group=group)
+        self.switch = commands.create_client(SwitchController, 'controller_manager/switch_controller', callback_group=group)
         self.create_timer(0.02, self.update)
         self.get_logger().warn('for simulation and testing only: this does not replace safety-rated hardware')
 
@@ -139,7 +146,19 @@ class SafetyMonitor(Node):
         r = future.result()
         return bool(getattr(r, 'ok', getattr(r, 'success', False)))
 
+    def on_actual(self, msg):
+        self.actual = msg.data
+
+    def hold(self):
+        """True as soon as the controller stands still. update() keeps the speed at 0 until the reset."""
+        end = time.monotonic() + 3.0
+        while not self.actual < 1e-3 and time.monotonic() < end:
+            time.sleep(0.01)
+        return self.actual < 1e-3
+
     def pause(self, on):
+        if not self.pause_world:
+            return self.hold() if on else True
         request = ControlWorld.Request()
         request.world_control.pause = on
         return self.call(self.world, request)
@@ -160,7 +179,7 @@ class SafetyMonitor(Node):
         self.last = None
         self.tell(0.0, 'e-stop')
         ok = self.pause(True) if self.hardware == 'sim' else self.activate(False)
-        what = 'simulation paused' if self.hardware == 'sim' else 'brakes on'
+        what = 'brakes on' if self.hardware != 'sim' else 'simulation paused' if self.pause_world else 'robot held at speed 0'
         response.success = ok
         response.message = f'e-stop: {what}' if ok else f'e-stop: speed is 0, but NOT {what}'
         self.get_logger().error(response.message)

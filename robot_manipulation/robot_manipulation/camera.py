@@ -10,10 +10,10 @@ class Camera:
     def __init__(self, node, group=None):
         self.node, self.k, self.rgb, self.depth = node, None, {}, {}
         self.new = threading.Condition()
-        node.create_subscription(Image, '/wrist_camera/image', lambda m: self._store(self.rgb, m), 2, callback_group=group)
+        node.create_subscription(Image, 'wrist_camera/image', lambda m: self._store(self.rgb, m), 2, callback_group=group)
         node.create_subscription(
-            Image, '/wrist_camera/depth_image', lambda m: self._store(self.depth, m), 2, callback_group=group)
-        node.create_subscription(CameraInfo, '/wrist_camera/camera_info', self._on_info, 2, callback_group=group)
+            Image, 'wrist_camera/depth_image', lambda m: self._store(self.depth, m), 2, callback_group=group)
+        node.create_subscription(CameraInfo, 'wrist_camera/camera_info', self._on_info, 2, callback_group=group)
 
     def _on_info(self, msg):
         self.k = np.array(msg.k)

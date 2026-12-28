@@ -1,4 +1,4 @@
-// Gazebo systems of the rail station: the vacuum tool and the walking person.
+// Gazebo systems of the rail station: the vacuum tool, the walking person and a slower clock.
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -8,7 +8,9 @@
 #include <vector>
 
 #include <gz/math/Pose3.hh>
+#include <gz/msgs/Utility.hh>
 #include <gz/msgs/boolean.pb.h>
+#include <gz/msgs/clock.pb.h>
 #include <gz/msgs/stringmsg.pb.h>
 #include <gz/plugin/Register.hh>
 #include <gz/sim/Model.hh>
@@ -31,7 +33,7 @@ namespace gs = gz::sim;
 namespace gc = gz::sim::components;
 
 // With the valve open, a fixed DetachableJoint holds the first item whose flat top is at the cups.
-// Nothing is attached at start. Topics: /vacuum/valve (Boolean) in, /vacuum/item (StringMsg) out.
+// Nothing is attached at start. Topics: /vacuum/valve (Boolean) in, /vacuum/item (StringMsg) out, with <robot> in front.
 class VacuumTool : public gs::System, public gs::ISystemConfigure, public gs::ISystemPreUpdate
 {
 public:
@@ -39,12 +41,15 @@ public:
     const gs::Entity &, const std::shared_ptr<const sdf::Element> & sdf, gs::EntityComponentManager &,
     gs::EventManager &) override
   {
+    model_name_ = sdf->Get<std::string>("model", "rail_arm").first;
     parent_name_ = sdf->Get<std::string>("parent_link", "link6").first;
     tcp_offset_ = sdf->Get<double>("tcp_offset", 0.173).first;
     reach_ = sdf->Get<double>("reach", 0.005).first;
     min_patch_ = sdf->Get<double>("min_patch", 0.06).first;
-    node_.Subscribe("/vacuum/valve", &VacuumTool::on_valve, this);
-    publisher_ = node_.Advertise<gz::msgs::StringMsg>("/vacuum/item");
+    const auto robot = sdf->Get<std::string>("robot", "").first;
+    const std::string prefix = robot.empty() ? "" : "/" + robot;
+    node_.Subscribe(prefix + "/vacuum/valve", &VacuumTool::on_valve, this);
+    publisher_ = node_.Advertise<gz::msgs::StringMsg>(prefix + "/vacuum/item");
   }
 
   void PreUpdate(const gs::UpdateInfo & info, gs::EntityComponentManager & ecm) override
@@ -58,7 +63,11 @@ public:
       valve = valve_;
     }
     if (parent_ == gs::kNullEntity) {
-      parent_ = ecm.EntityByComponents(gc::Link(), gc::Name(parent_name_));
+      const auto model = ecm.EntityByComponents(gc::Model(), gc::Name(model_name_));
+      if (model == gs::kNullEntity) {
+        return;
+      }
+      parent_ = ecm.EntityByComponents(gc::Link(), gc::Name(parent_name_), gc::ParentEntity(model));
       if (parent_ == gs::kNullEntity) {
         return;
       }
@@ -138,7 +147,7 @@ private:
   gz::transport::Node::Publisher publisher_;
   std::mutex mutex_;
   bool valve_ = false;
-  std::string parent_name_, item_;
+  std::string model_name_, parent_name_, item_;
   double tcp_offset_ = 0.0, reach_ = 0.0, min_patch_ = 0.0;
   gs::Entity parent_ = gs::kNullEntity, joint_ = gs::kNullEntity;
   std::chrono::steady_clock::duration published_{0};
@@ -187,6 +196,29 @@ private:
   double speed_ = 0.8, pause_ = 2.0;
   std::vector<gz::math::Vector2d> path_;
 };
+// The simulation time on /clock_100hz. Gazebo's own clock comes with every step, which is much work for many nodes.
+class SlowClock : public gs::System, public gs::ISystemPostUpdate
+{
+public:
+  SlowClock() : publisher_(node_.Advertise<gz::msgs::Clock>("/clock_100hz")) {}
+
+  void PostUpdate(const gs::UpdateInfo & info, const gs::EntityComponentManager &) override
+  {
+    if (info.simTime - published_ < std::chrono::milliseconds(10) && info.simTime >= published_) {
+      return;
+    }
+    published_ = info.simTime;
+    gz::msgs::Clock msg;
+    msg.mutable_sim()->CopyFrom(gz::msgs::Convert(info.simTime));
+    publisher_.Publish(msg);
+  }
+
+private:
+  gz::transport::Node node_;
+  gz::transport::Node::Publisher publisher_;
+  std::chrono::steady_clock::duration published_{std::chrono::steady_clock::duration::min() / 2};
+};
+
 }  // namespace robot_simulation
 
 GZ_ADD_PLUGIN(
@@ -195,3 +227,5 @@ GZ_ADD_PLUGIN(
 GZ_ADD_PLUGIN(
   robot_simulation::WalkingPerson, gz::sim::System, robot_simulation::WalkingPerson::ISystemConfigure,
   robot_simulation::WalkingPerson::ISystemPreUpdate)
+
+GZ_ADD_PLUGIN(robot_simulation::SlowClock, gz::sim::System, robot_simulation::SlowClock::ISystemPostUpdate)

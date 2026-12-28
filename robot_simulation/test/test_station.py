@@ -115,3 +115,38 @@ def test_warehouse_stays_out_of_the_way():
         for px, py in cfg['person']['path']:
             assert distance(px, py, px, py) > 0.5 ** 2
     assert all(z + size[2] / 2 < 0.01 for _, size, (_, _, z), _ in warehouse.painted())
+
+
+def test_two_cells():
+    """Every name once, nothing of the other cell in a scanner's warning field, no robot-less topic."""
+    import xml.etree.ElementTree as ET
+
+    from robot_simulation import config, warehouse, world
+    cfg, robots = config.station(), config.robots()
+    root = ET.fromstring(world.build(style='two_cells')).find('world')
+    names = [m.get('name') for m in root.findall('model')]
+    assert len(names) == len(set(names))
+    for robot in robots:
+        assert f'{robot}_tote_4' in names and sum(n.startswith(f'item_{robot}_') for n in names) == 4 * 4
+    topics = [t.text for t in root.iter('topic')]
+    assert sorted(topics) == sorted(f'{r}/light_curtain/{s}' for r in robots for s in ('left', 'right'))
+    # The scanner rides on the carriage: its field reaches this far along X in its own cell
+    lo, hi = (cfg['rail']['home_x'] + v for v in cfg['rail']['soft_limits'])
+    field = cfg['scanner']['warning_field'] + 0.35
+    left, right = (cfg['light_curtains'][s]['x'] for s in ('left', 'right'))
+    xs = sorted(r['x'] for r in robots.values())
+    for a, b in zip(xs, xs[1:]):
+        assert a + hi + field < b + left and b + lo - field > a + right
+    for _, (sx, _, _), (x, y, _), _ in warehouse.standing(xs):
+        assert abs(y) > 1.9 or all(x + sx / 2 < a + lo - field or x - sx / 2 > a + hi + field for a in xs)
+
+
+def test_files_for_a_robot(tmp_path):
+    import yaml
+
+    from robot_simulation.config import for_robot
+    path = tmp_path / 'a.yaml'
+    path.write_text('node: {ros__parameters: {a: 1}}')
+    assert for_robot(path, '') == str(path)
+    with open(for_robot(path, 'arm2')) as f:
+        assert yaml.safe_load(f) == {'/arm2/node': {'ros__parameters': {'a': 1}}}

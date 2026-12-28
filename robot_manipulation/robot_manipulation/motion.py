@@ -75,18 +75,18 @@ class Motion:
         self.held_points, self.held_speed, self.rim = None, np.inf, config.rim_height(config.station())
         group = ReentrantCallbackGroup()
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
-        node.create_subscription(String, '/robot_description', self._on_urdf, latched, callback_group=group)
-        node.create_subscription(JointState, '/joint_states', self._on_joints, 10, callback_group=group)
-        node.create_subscription(ControllerManagerActivity, '/controller_manager/activity', self._on_activity, latched,
+        node.create_subscription(String, 'robot_description', self._on_urdf, latched, callback_group=group)
+        node.create_subscription(JointState, 'joint_states', self._on_joints, 10, callback_group=group)
+        node.create_subscription(ControllerManagerActivity, 'controller_manager/activity', self._on_activity, latched,
                                  callback_group=group)
-        self.held_pub = node.create_publisher(AttachedCollisionObject, '/held_item', latched)
-        self.plan_client = node.create_client(GetMotionPlan, '/plan_kinematic_path', callback_group=group)
-        self.line_client = node.create_client(GetCartesianPath, '/compute_cartesian_path', callback_group=group)
-        self.ik_client = node.create_client(GetPositionIK, '/compute_ik', callback_group=group)
-        self.valid_client = node.create_client(GetStateValidity, '/check_state_validity', callback_group=group)
-        self.scene_client = node.create_client(ApplyPlanningScene, '/apply_planning_scene', callback_group=group)
+        self.held_pub = node.create_publisher(AttachedCollisionObject, 'held_item', latched)
+        self.plan_client = node.create_client(GetMotionPlan, 'plan_kinematic_path', callback_group=group)
+        self.line_client = node.create_client(GetCartesianPath, 'compute_cartesian_path', callback_group=group)
+        self.ik_client = node.create_client(GetPositionIK, 'compute_ik', callback_group=group)
+        self.valid_client = node.create_client(GetStateValidity, 'check_state_validity', callback_group=group)
+        self.scene_client = node.create_client(ApplyPlanningScene, 'apply_planning_scene', callback_group=group)
         self.action = ActionClient(
-            node, FollowJointTrajectory, '/rail_interlock/follow_joint_trajectory', callback_group=group)
+            node, FollowJointTrajectory, 'rail_interlock/follow_joint_trajectory', callback_group=group)
 
     @staticmethod
     def _named_states(srdf):

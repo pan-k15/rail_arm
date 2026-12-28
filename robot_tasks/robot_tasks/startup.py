@@ -21,10 +21,10 @@ class Startup(Node):
         super().__init__('startup')
         self.hardware = self.declare_parameter('hardware', 'sim').value
         self.homing = None
-        self.create_subscription(RailHomingState, '/rail_homing/state', self.on_state,
+        self.create_subscription(RailHomingState, 'rail_homing/state', self.on_state,
                                  QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
-        self.start = self.create_client(StartRailHoming, '/rail_homing/start')
-        self.switch = self.create_client(SwitchController, '/controller_manager/switch_controller')
+        self.start = self.create_client(StartRailHoming, 'rail_homing/start')
+        self.switch = self.create_client(SwitchController, 'controller_manager/switch_controller')
 
     def on_state(self, msg):
         self.homing = msg

@@ -33,6 +33,7 @@ class RailStationPicker(Node):
         self.cfg, self.classes = config.station(), config.items()['classes']
         self.tool = self.declare_parameter('tool', 'vacuum').value
         weights = self.declare_parameter('weights', 'models/items.pt').value
+        device = self.declare_parameter('detector_device', '').value          # '' = graphics card if there is one, or cpu
         self.queue = JobQueue(list(self.cfg['stations']), self.declare_parameter('max_passes', 5).value)
         self.lock, self.wake = threading.RLock(), threading.Event()
         self.job, self.step, self.fault = None, 'IDLE', ''
@@ -41,16 +42,16 @@ class RailStationPicker(Node):
         self.finished = []
         group = ReentrantCallbackGroup()
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
-        self.status = self.create_publisher(String, '/rail/status', latched)
-        self.create_subscription(RailHomingState, '/rail_homing/state', self.on_homing, latched, callback_group=group)
-        self.create_subscription(Float64, '/speed_scaling/actual', self.on_speed, 1, callback_group=group)
+        self.status = self.create_publisher(String, 'rail/status', latched)
+        self.create_subscription(RailHomingState, 'rail_homing/state', self.on_homing, latched, callback_group=group)
+        self.create_subscription(Float64, 'speed_scaling/actual', self.on_speed, 1, callback_group=group)
         self.motion, self.watch = Motion(self), RobotWatch(self)
-        self.picker = VacuumPicker(self, self.motion, weights, self.declare_parameter('hand_eye', '').value)
+        self.picker = VacuumPicker(self, self.motion, weights, self.declare_parameter('hand_eye', '').value, device)
         self.server = ActionServer(
-            self, RailPick, '/rail_pick', self.execute, goal_callback=self.on_goal, callback_group=group,
+            self, RailPick, 'rail_pick', self.execute, goal_callback=self.on_goal, callback_group=group,
             goal_service_qos_profile=QoSProfile(depth=100), result_service_qos_profile=QoSProfile(depth=100),
             handle_accepted_callback=self.on_accepted, cancel_callback=lambda _: CancelResponse.ACCEPT)
-        self.create_service(Trigger, '/rail/clear_fault', self.on_clear, callback_group=group)
+        self.create_service(Trigger, 'rail/clear_fault', self.on_clear, callback_group=group)
         self.create_timer(0.2, self.publish, callback_group=group)
 
     # ---- inputs
